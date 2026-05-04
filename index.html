@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Puzzle Kingdom: Smart Edition</title>
+    <style>
+        :root { --gold: #D4AF37; --bg: #050505; --panel: #121212; --red: #ff4757; --blue: #3498db; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body { 
+            font-family: -apple-system, system-ui, sans-serif;
+            background: var(--bg); color: white; margin: 0; 
+            overflow-x: hidden; width: 100%;
+        }
+
+        #home-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 2000; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; padding: 20px;
+        }
+
+        .main-logo { font-size: 2.2rem; font-weight: 900; color: var(--gold); letter-spacing: 3px; margin-bottom: 20px; text-align: center; }
+        .stat-card { background: var(--panel); border-radius: 20px; padding: 20px; width: 100%; max-width: 340px; border: 1px solid #333; margin-bottom: 30px; }
+
+        #game-view { display: none; width: 100%; flex-direction: column; align-items: center; padding-bottom: 100px; min-height: 100vh; }
+        
+        #top-banner { width: 100%; background: var(--gold); color: black; padding: 12px; font-weight: 900; text-align: center; text-transform: uppercase; }
+
+        #hud { 
+            width: 92%; margin: 15px 0; padding: 12px; background: var(--panel); 
+            border-radius: 15px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+        }
+
+        .stat-box { text-align: center; }
+        .stat-lbl { font-size: 0.6rem; color: #777; display: block; }
+        .stat-num { font-size: 1rem; color: var(--gold); font-weight: 800; }
+
+        .objective-box { width: 100%; display: flex; flex-direction: column; align-items: center; margin-bottom: 15px; }
+        .objective-box img { max-width: 130px; border: 2px solid var(--gold); border-radius: 8px; }
+
+        #game-container { 
+            position: relative; width: 92vw; max-width: 400px;
+            background: #111; border-radius: 12px; border: 2px solid #333; 
+            overflow: hidden; margin: 10px 0;
+        }
+        #grid { display: grid; gap: 3px; width: 100%; height: 100%; }
+
+        .tile { 
+            background-color: #1a1a1a; cursor: pointer; display: flex; 
+            align-items: center; justify-content: center; font-size: 0.8rem; 
+            font-weight: 900; color: rgba(255,255,255,0.1); border-radius: 4px;
+            border: 1px solid #222; background-repeat: no-repeat;
+        }
+        .tile.selected { border: 3px solid white; box-shadow: 0 0 15px white; z-index: 10; transform: scale(0.98); }
+        .tile.empty { background: transparent !important; border: none; }
+
+        .action-bar { width: 92%; display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
+        .btn { 
+            width: 100%; padding: 20px; border-radius: 18px; border: none; 
+            font-weight: 800; text-transform: uppercase; font-size: 1rem;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.4);
+        }
+        .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+        .btn-gold { background: var(--gold); color: black; }
+        .btn-blue { background: var(--blue); color: white; }
+        .btn-red { background: var(--red); color: white; }
+        .btn-active { background: white !important; color: var(--blue) !important; animation: glow 1s infinite alternate; }
+
+        @keyframes glow { from { box-shadow: 0 0 5px white; } to { box-shadow: 0 0 20px white; } }
+
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2500; display: none; }
+        .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #111; border: 2px solid var(--gold); padding: 25px; z-index: 3000; width: 85vw; max-width: 350px; border-radius: 25px; display: none; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div id="home-screen">
+    <div class="main-logo">PUZZLE<br>KINGDOM</div>
+    <div class="stat-card">
+        <div style="display:flex; justify-content: space-around; margin-bottom: 10px;">
+            <div class="stat-box"><span class="stat-lbl">LIVES</span><span class="stat-num" id="h-lives" style="color:var(--red)">5</span></div>
+            <div class="stat-box"><span class="stat-lbl">LEVEL</span><span class="stat-num" id="h-level">1</span></div>
+            <div class="stat-box"><span class="stat-lbl">ITEMS</span><span class="stat-num" id="h-movers">5</span></div>
+        </div>
+        <div id="h-regen" style="text-align:center; font-size:0.6rem; color:#555;"></div>
+    </div>
+    <button class="btn btn-gold" onclick="launchGame()">START LEVEL</button>
+    <button class="btn btn-blue" onclick="toggleShop(true)" style="margin-top:12px;">STATION SHOP</button>
+</div>
+
+<div id="game-view">
+    <div id="top-banner">MISSION READY</div>
+    <div id="hud">
+        <div class="stat-box"><span class="stat-lbl">Lv</span><span class="stat-num" id="g-level">1</span></div>
+        <div class="stat-box"><span class="stat-lbl">Life</span><span class="stat-num" id="g-lives" style="color:var(--red)">5</span></div>
+        <div class="stat-box"><span class="stat-lbl">Time</span><span class="stat-num" id="g-time">--</span></div>
+        <div class="stat-box"><span class="stat-lbl">Boost</span><span class="stat-num" id="g-movers">5</span></div>
+    </div>
+
+    <div class="objective-box">
+        <span style="font-size:0.6rem; color:var(--gold); margin-bottom:5px;">OBJECTIVE PREVIEW</span>
+        <img id="obj-img" src="">
+    </div>
+
+    <div id="game-container">
+        <div id="grid"></div>
+    </div>
+
+    <div class="action-bar">
+        <button class="btn btn-blue" id="mover-btn" onclick="handleMoverClick()">BLOCK MOVER</button>
+        <button class="btn btn-red" onclick="exitGame()">ABORT MISSION</button>
+    </div>
+</div>
+
+<div id="overlay" class="overlay"></div>
+<div id="shop-modal" class="modal">
+    <h3 style="color:var(--gold)">STATION SHOP</h3>
+    <p style="font-size:0.8rem; color:#888;">Enter codes or buy items</p>
+    <input type="text" id="code-in" placeholder="ENTER CODE" style="width:100%; padding:15px; border-radius:12px; border:2px solid #333; background:#000; color:white; margin-bottom:15px; text-align:center; font-weight:bold;">
+    <button class="btn btn-blue" onclick="redeem()">REDEEM</button>
+    <button class="btn btn-red" onclick="toggleShop(false)" style="margin-top:12px;">CLOSE</button>
+</div>
+
+<script>
+    const IMAGES = ["https://i.ibb.co/kVCmzRYn/IMG-4833.jpg", "https://i.ibb.co/q3jXFb9q/IMG-1962-Original.jpg", "https://i.ibb.co/jPvF5kJY/IMG-1961-Original.jpg", "https://i.ibb.co/JWKkCsT1/IMG-1960-Original.jpg", "https://i.ibb.co/W1JCY3L/IMG-1964-Original.jpg", "https://i.ibb.co/JWSk46cs/IMG-4828.jpg", "https://i.ibb.co/tpBZyWhL/IMG-20220622-143041-Original.jpg", "https://i.ibb.co/V0H1GdnX/IMG-0154-Original.jpg", "https://i.ibb.co/tTFw0xMD/e7bb3e9f-6840-4fd9-be8e-bfa8143b7d97-Original.jpg", "https://i.ibb.co/SDwrXVdC/IMG-4824.jpg", "https://i.ibb.co/tTFD7zdk/IMG-4823.jpg", "https://i.ibb.co/XxjPPbdk/IMG-2305-Original.jpg", "https://i.ibb.co/hJDCsrk9/IMG-4652.jpg", "https://i.ibb.co/PLZ2tdN/IMG-2268-Original.jpg", "https://i.ibb.co/XfdQ9MtX/IMG-4619.jpg", "https://i.ibb.co/tPFgJm8J/IMG-4769.jpg", "https://i.ibb.co/wh7HwQcr/E6-AFB750-A394-4660-B843-1449-E2799186.png", "https://i.ibb.co/q3Mj2jdx/IMG-4555.jpg", "https://i.ibb.co/nsdW84zy/IMG-4761.jpg", "https://i.ibb.co/CssYkFBT/IMG-3340.jpg", "https://i.ibb.co/0jhXpsPg/IMG-2314-Original.jpg", "https://i.ibb.co/1fv5WQZy/IMG-4770.jpg", "https://i.ibb.co/tTwxkk1R/IMG-2308-Original.jpg", "https://i.ibb.co/7N2Np1y7/IMG-2311-Original.jpg", "https://i.ibb.co/gLyPDFfr/39-B8070-B-044-E-4-AB1-BBC9-72-F6-DE4-CC068-D88617-EB-92-F7-4-BE1-9-C15-7-B9-E4-DF4-FA0-D.jpg", "https://i.ibb.co/HDLT5hNf/412-B9786-3933-4-BE8-A44-E-2-B270-BA49-FDD.png", "https://i.ibb.co/VYV9jhfz/IMG-2301-Original.jpg", "https://i.ibb.co/XfxsJZHC/IMG-4538.jpg", "https://i.ibb.co/mCgZ90ZW/IMG-4776.jpg", "https://i.ibb.co/qL8x1GZS/IMG-4679.jpg", "https://i.ibb.co/bjkJgB4T/IMG-2272-Original.jpg", "https://i.ibb.co/Q3GTx1wf/IMG-4577.jpg", "https://i.ibb.co/KtK326r/IMG-2299-Original.jpg", "https://i.ibb.co/FbBTjqcf/IMG-4780.jpg", "https://i.ibb.co/DDgz8jpw/0694-AFDB-B274-4809-91-B2-092888444867.png", "https://i.ibb.co/6R7WJL5L/IMG-2270-Original.jpg", "https://i.ibb.co/JwqQpqxJ/IMG-4771.png", "https://i.ibb.co/Mmdyb7P/IMG-4773.jpg", "https://i.ibb.co/232XbQwC/IMG-2279-Original.jpg", "https://i.ibb.co/tTJwhR0g/IMG-4772.jpg", "https://i.ibb.co/3yXtvZhn/IMG-4767.jpg", "https://i.ibb.co/jZB335YM/IMG-2303-Original.jpg", "https://i.ibb.co/0Vn2RsG0/IMG-4765.jpg", "https://i.ibb.co/gZ4KVpGz/IMG-2274-Original.jpg", "https://i.ibb.co/Xr0TJCff/IMG-2280-Original.jpg", "https://i.ibb.co/7t3YqbZg/IMG-4775.jpg", "https://i.ibb.co/nq1Zp4GS/IMG-2302-Original.jpg", "https://i.ibb.co/Z5r1Cqz/IMG-2298-Original.jpg", "https://i.ibb.co/yBg4891k/IMG-2313-Original.jpg", "https://i.ibb.co/DPFNN2qG/IMG-4766.jpg"];
+
+    let state = { level: 1, stage: 1, lives: 5, movers: 5, lastRegen: Date.now() };
+    let gridData = { size: 5, tiles: [], time: 0, interval: null, imgRatio: 1, moverActive: false, firstSelect: null };
+
+    function save() { localStorage.setItem('puzzleFinalData', JSON.stringify(state)); }
+    function load() { 
+        const d = localStorage.getItem('puzzleFinalData'); 
+        if(d) state = JSON.parse(d);
+        handleRegen();
+        updateUI();
+    }
+
+    function handleRegen() {
+        const now = Date.now();
+        const hrs = Math.floor((now - state.lastRegen) / 3600000);
+        if(hrs > 0 && state.lives < 5) {
+            state.lives = Math.min(5, state.lives + hrs);
+            state.lastRegen = now - ((now - state.lastRegen) % 3600000);
+            save();
+        }
+    }
+
+    function launchGame() {
+        if(state.lives <= 0) return alert("Zero lives! Wait for regen.");
+        state.lives--; save();
+        document.getElementById('home-screen').style.display = 'none';
+        document.getElementById('game-view').style.display = 'flex';
+        initPuzzle();
+    }
+
+    function initPuzzle() {
+        clearInterval(gridData.interval);
+        gridData.moverActive = false; gridData.firstSelect = null;
+        let diffIdx = (state.level-1)%5;
+        let diffLabel = ["EASY", "MEDIUM", "HARD", "SUPER", "ELITE"][diffIdx];
+        gridData.size = diffIdx < 2 ? 5 : 6;
+        gridData.time = (25 + (diffIdx*10)) * 60;
+        document.getElementById('top-banner').innerText = `${diffLabel} - STAGE ${state.stage}`;
+        const img = new Image();
+        img.src = IMAGES[(state.level-1)%IMAGES.length];
+        img.onload = () => {
+            gridData.imgRatio = img.naturalHeight / img.naturalWidth;
+            document.getElementById('obj-img').src = img.src;
+            buildGrid();
+            startTimer();
+        };
+    }
+
+    function buildGrid() {
+        const g = document.getElementById('grid');
+        const container = document.getElementById('game-container');
+        const count = gridData.size * gridData.size;
+        g.style.gridTemplateColumns = `repeat(${gridData.size}, 1fr)`;
+        container.style.height = (container.offsetWidth * gridData.imgRatio) + 'px';
+        gridData.tiles = Array.from({length: count}, (_, i) => i);
+        let correct = 100;
+        while(correct > 1) {
+            for(let i=0; i<1000; i++) {
+                let r = Math.floor(Math.random()*count);
+                let e = gridData.tiles.indexOf(count-1);
+                if(isAdj(r, e)) [gridData.tiles[r], gridData.tiles[e]] = [gridData.tiles[e], gridData.tiles[r]];
+            }
+            correct = gridData.tiles.reduce((acc, v, i) => acc + (v === i ? 1 : 0), 0);
+        }
+        draw();
+    }
+
+    function draw() {
+        const g = document.getElementById('grid');
+        g.innerHTML = '';
+        const img = IMAGES[(state.level-1)%IMAGES.length];
+        const step = 100 / (gridData.size - 1);
+        gridData.tiles.forEach((v, i) => {
+            const t = document.createElement('div');
+            t.className = 'tile';
+            if(i === gridData.firstSelect) t.classList.add('selected');
+            if(v === gridData.tiles.length - 1) t.classList.add('empty');
+            else {
+                t.style.backgroundImage = `url(${img})`;
+                t.style.backgroundSize = `${gridData.size * 100}% ${gridData.size * 100}%`;
+                let r = Math.floor(v / gridData.size), c = v % gridData.size;
+                t.style.backgroundPosition = `${c * step}% ${r * step}%`;
+                t.innerText = v + 1;
+                t.onclick = () => tap(i);
+            }
+            g.appendChild(t);
+        });
+        updateUI();
+    }
+
+    function tap(i) {
+        if(gridData.moverActive) {
+            if(gridData.firstSelect === null) { gridData.firstSelect = i; draw(); }
+            else {
+                if(gridData.firstSelect !== i) { [gridData.tiles[gridData.firstSelect], gridData.tiles[i]] = [gridData.tiles[i], gridData.tiles[gridData.firstSelect]]; state.movers--; }
+                gridData.moverActive = false; gridData.firstSelect = null; save(); draw(); checkWin();
+            }
+        } else {
+            let e = gridData.tiles.indexOf(gridData.tiles.length-1);
+            if(isAdj(i, e)) { [gridData.tiles[i], gridData.tiles[e]] = [gridData.tiles[e], gridData.tiles[i]]; draw(); checkWin(); }
+        }
+    }
+
+    function isAdj(a, b) {
+        let r1 = Math.floor(a/gridData.size), c1 = a%gridData.size;
+        let r2 = Math.floor(b/gridData.size), c2 = b%gridData.size;
+        return Math.abs(r1-r2) + Math.abs(c1-c2) === 1;
+    }
+
+    function checkWin() {
+        if(gridData.tiles.every((v, idx) => v === idx)) {
+            setTimeout(() => { state.lives--; state.level++; state.stage=1; save(); exitGame(); }, 300);
+        }
+    }
+
+    function startTimer() {
+        gridData.interval = setInterval(() => {
+            gridData.time--;
+            if(gridData.time <= 0) { clearInterval(gridData.interval); alert("Mission Failed!"); exitGame(); }
+            updateUI();
+        }, 1000);
+    }
+
+    function updateUI() {
+        document.getElementById('h-lives').innerText = state.lives;
+        document.getElementById('g-lives').innerText = state.lives;
+        document.getElementById('h-level').innerText = state.level;
+        document.getElementById('g-level').innerText = state.level;
+        document.getElementById('h-movers').innerText = state.movers;
+        document.getElementById('g-movers').innerText = state.movers;
+        let m = Math.floor(gridData.time/60), s = gridData.time%60;
+        document.getElementById('g-time').innerText = `${m}:${s<10?'0':''}${s}`;
+        const mbtn = document.getElementById('mover-btn');
+        if(gridData.moverActive) mbtn.classList.add('btn-active');
+        else mbtn.classList.remove('btn-active');
+    }
+
+    // SMART SHOP LOGIC
+    function handleMoverClick() {
+        if(state.movers <= 0) {
+            toggleShop(true); // Open shop immediately if 0
+        } else {
+            gridData.moverActive = !gridData.moverActive;
+            gridData.firstSelect = null;
+            draw();
+        }
+    }
+
+    function exitGame() {
+        clearInterval(gridData.interval);
+        document.getElementById('home-screen').style.display = 'flex';
+        document.getElementById('game-view').style.display = 'none';
+        save(); load();
+    }
+
+    function toggleShop(show) {
+        document.getElementById('shop-modal').style.display = show ? 'block' : 'none';
+        document.getElementById('overlay').style.display = show ? 'block' : 'none';
+        if(!show) window.scrollTo(0,0);
+    }
+
+    function redeem() {
+        let code = document.getElementById('code-in').value.toUpperCase();
+        if(code === "NANI") { state.movers += 10; alert("+10 Movers!"); }
+        if(code === "LIFE") { state.lives = 5; alert("Lives Full!"); }
+        document.getElementById('code-in').value = "";
+        save(); updateUI(); toggleShop(false);
+    }
+
+    window.onload = load;
+</script>
+</body>
+</html>
