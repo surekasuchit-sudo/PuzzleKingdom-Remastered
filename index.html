@@ -3,10 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Puzzle Kingdom: Smart Edition</title>
+    <title>Puzzle Kingdom</title>
+
+    <!-- APP ICON & FULLSCREEN CONFIG -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Puzzle King">
+    
+    <!-- iPhone Icon -->
+    <link rel="apple-touch-icon" href="https://i.ibb.co/PGc0Bw02/IMG-4862.jpg">
+    <!-- Android Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="https://i.ibb.co/PGc0Bw02/IMG-4862.jpg">
+    <link rel="icon" type="image/png" sizes="512x512" href="https://i.ibb.co/PGc0Bw02/IMG-4862.jpg">
+
     <style>
         :root { --gold: #D4AF37; --bg: #050505; --panel: #121212; --red: #ff4757; --blue: #3498db; }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
 
         body { 
             font-family: -apple-system, system-ui, sans-serif;
@@ -14,6 +27,7 @@
             overflow-x: hidden; width: 100%;
         }
 
+        /* Home Screen */
         #home-screen {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: #000; z-index: 2000; display: flex; flex-direction: column; 
@@ -23,8 +37,8 @@
         .main-logo { font-size: 2.2rem; font-weight: 900; color: var(--gold); letter-spacing: 3px; margin-bottom: 20px; text-align: center; }
         .stat-card { background: var(--panel); border-radius: 20px; padding: 20px; width: 100%; max-width: 340px; border: 1px solid #333; margin-bottom: 30px; }
 
+        /* Game View */
         #game-view { display: none; width: 100%; flex-direction: column; align-items: center; padding-bottom: 100px; min-height: 100vh; }
-        
         #top-banner { width: 100%; background: var(--gold); color: black; padding: 12px; font-weight: 900; text-align: center; text-transform: uppercase; }
 
         #hud { 
@@ -36,9 +50,11 @@
         .stat-lbl { font-size: 0.6rem; color: #777; display: block; }
         .stat-num { font-size: 1rem; color: var(--gold); font-weight: 800; }
 
+        /* Anti-Warp Objective Image */
         .objective-box { width: 100%; display: flex; flex-direction: column; align-items: center; margin-bottom: 15px; }
         .objective-box img { max-width: 130px; border: 2px solid var(--gold); border-radius: 8px; }
 
+        /* Puzzle Grid Container */
         #game-container { 
             position: relative; width: 92vw; max-width: 400px;
             background: #111; border-radius: 12px; border: 2px solid #333; 
@@ -55,6 +71,7 @@
         .tile.selected { border: 3px solid white; box-shadow: 0 0 15px white; z-index: 10; transform: scale(0.98); }
         .tile.empty { background: transparent !important; border: none; }
 
+        /* Buttons */
         .action-bar { width: 92%; display: flex; flex-direction: column; gap: 12px; margin-top: 15px; }
         .btn { 
             width: 100%; padding: 20px; border-radius: 18px; border: none; 
@@ -69,6 +86,7 @@
 
         @keyframes glow { from { box-shadow: 0 0 5px white; } to { box-shadow: 0 0 20px white; } }
 
+        /* Overlay & Modals */
         .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2500; display: none; }
         .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #111; border: 2px solid var(--gold); padding: 25px; z-index: 3000; width: 85vw; max-width: 350px; border-radius: 25px; display: none; text-align: center; }
     </style>
@@ -79,18 +97,17 @@
     <div class="main-logo">PUZZLE<br>KINGDOM</div>
     <div class="stat-card">
         <div style="display:flex; justify-content: space-around; margin-bottom: 10px;">
-            <div class="stat-box"><span class="stat-lbl">LIVES</span><span class="stat-num" id="h-lives" style="color:var(--red)">5</span></div>
-            <div class="stat-box"><span class="stat-lbl">LEVEL</span><span class="stat-num" id="h-level">1</span></div>
-            <div class="stat-box"><span class="stat-lbl">ITEMS</span><span class="stat-num" id="h-movers">5</span></div>
+            <div class="stat-box"><span class="stat-lbl">LIVES</span><span class="stat-num" id="h-lives" style="color:var(--red)">--</span></div>
+            <div class="stat-box"><span class="stat-lbl">LEVEL</span><span class="stat-num" id="h-level">--</span></div>
+            <div class="stat-box"><span class="stat-lbl">ITEMS</span><span class="stat-num" id="h-movers">--</span></div>
         </div>
-        <div id="h-regen" style="text-align:center; font-size:0.6rem; color:#555;"></div>
     </div>
-    <button class="btn btn-gold" onclick="launchGame()">START LEVEL</button>
+    <button class="btn btn-gold" onclick="launchGame()">START MISSION</button>
     <button class="btn btn-blue" onclick="toggleShop(true)" style="margin-top:12px;">STATION SHOP</button>
 </div>
 
 <div id="game-view">
-    <div id="top-banner">MISSION READY</div>
+    <div id="top-banner">TACTICAL GEAR ON</div>
     <div id="hud">
         <div class="stat-box"><span class="stat-lbl">Lv</span><span class="stat-num" id="g-level">1</span></div>
         <div class="stat-box"><span class="stat-lbl">Life</span><span class="stat-num" id="g-lives" style="color:var(--red)">5</span></div>
@@ -116,7 +133,6 @@
 <div id="overlay" class="overlay"></div>
 <div id="shop-modal" class="modal">
     <h3 style="color:var(--gold)">STATION SHOP</h3>
-    <p style="font-size:0.8rem; color:#888;">Enter codes or buy items</p>
     <input type="text" id="code-in" placeholder="ENTER CODE" style="width:100%; padding:15px; border-radius:12px; border:2px solid #333; background:#000; color:white; margin-bottom:15px; text-align:center; font-weight:bold;">
     <button class="btn btn-blue" onclick="redeem()">REDEEM</button>
     <button class="btn btn-red" onclick="toggleShop(false)" style="margin-top:12px;">CLOSE</button>
@@ -128,9 +144,9 @@
     let state = { level: 1, stage: 1, lives: 5, movers: 5, lastRegen: Date.now() };
     let gridData = { size: 5, tiles: [], time: 0, interval: null, imgRatio: 1, moverActive: false, firstSelect: null };
 
-    function save() { localStorage.setItem('puzzleFinalData', JSON.stringify(state)); }
+    function save() { localStorage.setItem('puzzleFinalAppData', JSON.stringify(state)); }
     function load() { 
-        const d = localStorage.getItem('puzzleFinalData'); 
+        const d = localStorage.getItem('puzzleFinalAppData'); 
         if(d) state = JSON.parse(d);
         handleRegen();
         updateUI();
@@ -235,7 +251,7 @@
 
     function checkWin() {
         if(gridData.tiles.every((v, idx) => v === idx)) {
-            setTimeout(() => { state.lives--; state.level++; state.stage=1; save(); exitGame(); }, 300);
+            setTimeout(() => { state.level++; state.stage=1; save(); exitGame(); }, 300);
         }
     }
 
@@ -261,15 +277,9 @@
         else mbtn.classList.remove('btn-active');
     }
 
-    // SMART SHOP LOGIC
     function handleMoverClick() {
-        if(state.movers <= 0) {
-            toggleShop(true); // Open shop immediately if 0
-        } else {
-            gridData.moverActive = !gridData.moverActive;
-            gridData.firstSelect = null;
-            draw();
-        }
+        if(state.movers <= 0) toggleShop(true); 
+        else { gridData.moverActive = !gridData.moverActive; gridData.firstSelect = null; draw(); }
     }
 
     function exitGame() {
